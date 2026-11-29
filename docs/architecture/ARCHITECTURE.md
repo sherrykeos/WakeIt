@@ -93,7 +93,7 @@ Four tiers; only the first is consumer-facing API and covered by semver.
 
 | Tier | Audience | Stability | Contents | Exported? |
 |---|---|---|---|---|
-| **1. Package public API** | Application developers | Semver | Core entry: `createWakeIt`, the `WakeIt` client (`ensureReady`, `execute`, `getReadiness`, `getOperations`, `cancel`, `subscribe`, `dispose`, `wrapFetch`), `WakeItReadinessError`, `WakeItConfigError`, public types (explicit allow-list). React entry: `WakeItProvider`, `useWakeIt`, `useReadiness`, `useWakeItOperations`, `ExperienceProps`/`ExperienceActions`/`OperationInfo` types. Axios entry: `attachWakeIt`. | Yes |
+| **1. Package public API** | Application developers | Semver | Core entry: `createWakeIt`, the `WakeIt` client (`ensureReady`, `execute`, `getReadiness`, `getOperations`, `cancel`, `subscribe`, `dispose`, `wrapFetch`), `WakeItReadinessError`, `WakeItConfigError`, public types (explicit allow-list). React entry: `WakeItProvider`, `useWakeIt`, `useReadiness`, `useOperations`, `useOperation`, `ExperienceProps`/`ExperienceActions`/`OperationInfo` types. Axios entry: `attachWakeIt`. | Yes |
 | **2. Internal core interfaces** | Core subsystems and tests | Free to change between any releases | `ReadinessPort` (execution → readiness: join as waiter, leave, release callbacks); `StoreWriter` (commit) vs `StoreReader`; `EngineDeps` (injectable `fetch`, online source; used by tests via an internal factory); transition/effect types of the three pure machines; **the internal channel** (below). | **No** — not exported from any entry |
 | **3. Adapter interface** | `wrapFetch`, `wakeit/axios` | Public contract is `execute` | An adapter receives `Pick<WakeIt, "execute">` and may call only that. No access to the store, readiness, or channel. | Adapter functions are public; the narrow type is internal |
 | **4. React integration interfaces** | `wakeit/react` | Public: props/hooks above. Internal: `ExperienceController` (state + actions), slice-hook helper | The controller consumes the public client (`subscribe`, `getOperations`, `getReadiness`, `cancel`, `ensureReady`) **plus the internal channel** for `operation-settled` events. Custom experiences see only `ExperienceProps`. | Internal parts: **No** |
@@ -124,7 +124,7 @@ The v1 surface is API_DESIGN §2 plus the owner-approved additions (O-1, O-2). P
 
 | Addition (approved) | Use case that justifies it as public API |
 |---|---|
-| `getOperations()` | `useWakeItOperations()` and any custom or non-React UI that renders tracked operations. |
+| `getOperations()` | `useOperations()`, `useOperation()`, and any custom or non-React UI that renders tracked operations. |
 | `cancel(operationId)` | Custom experiences/UI implementing a Cancel action; `ExperienceProps.actions.cancel` is public. |
 | `groups` config | Per-group thresholds (FR-M4, AC-N2). |
 

@@ -197,7 +197,7 @@ See [PRODUCT_SPEC §6](PRODUCT_SPEC.md); the OOS and P2 rows above are binding f
 - AC-M3: `fn` call count is exactly 1 on success, failure, cancel request, dismissal, and in StrictMode; 0 on readiness failure/abort.
 - AC-M4: A rejection from `fn` is `===` the object at the call site; no WakeIt error ever rejects after `fn` starts.
 - AC-M5: The resolved value of `execute` is `===` the value `fn` resolved.
-- AC-M6: `experience:false` operations never render UI but appear in `useWakeItOperations`.
+- AC-M6: `experience:false` operations never render UI but appear in `useOperations`.
 
 **Combined execution**
 - AC-B1: Default readiness failure rejects with `WakeItReadinessError` and `fn` is not called.

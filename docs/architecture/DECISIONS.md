@@ -263,3 +263,31 @@ No new classes (AD-8, O-9). Before `fn` starts, `execute` can reject only with `
 - A function that never settles keeps its operation tracked until it does (a per-operation timeout is P2).
 - A thenable's `then` is invoked once by standard promise resolution, one microtask later than for a native promise: identity of value and reason is guaranteed, timing is not (AD-7).
 - Notifications are coalesced per microtask; a synchronous add and remove is invisible to subscribers by design.
+
+## 9. Phase 6 decisions (React integration)
+
+| ID | Decision | Rationale and consequences |
+|---|---|---|
+| D-6.1 | **`WakeItProvider` references `client` without ownership** (`{ client, children }`). Never calls `dispose()` on unmount or `client` prop change; throws `Error` if `client` is invalid or if hooks run outside a provider. | Preserves AD-15 and keeps `wakeit/react` free of runtime core imports (`WakeItConfigError`). Phase 7 experience UI props stay unadded until Phase 7. |
+| D-6.2 | **Hook surface: `useWakeIt()`, `useReadiness(backend?)`, `useOperations()`, `useOperation(operationId)`.** | Replaces the earlier `useWakeItOperations` draft name with `useOperations` and adds `useOperation(id)` for per-operation render isolation (exploiting immutable snapshot identity in `executor.ts`). `useWakeIt()` returns `WakeIt` directly (zero-allocation, already-bound closures). |
+| D-6.3 | **SSR `getServerSnapshot` validates `backend` in `useReadiness`, then returns a constant `unknown` snapshot.** | Matches AD-10 (never leaks live readiness/attempts or in-flight operations) while ensuring misconfigured backend IDs throw `WakeItConfigError` consistently in SSR and CSR. |
+| D-6.4 | **No `react-dom` peer dependency in Phase 6.** | `src/react/*` imports only `"react"` (`createContext`, `createElement`, `useContext`, `useCallback`, `useSyncExternalStore`). `react-dom` peer evaluation remains deferred to Phase 7 if portals are added (resolving P4-2 for Phase 6). |
+
+## 10. Phase 7 decisions (experience engine & waiting UI)
+
+| ID | Decision | Rationale and consequences |
+|---|---|---|
+| D-7.1 | **Internal channel attached as non-enumerable symbol (`Symbol.for("wakeit.internal.channel")`, `version: 1`) with `onSettled` and `mayColdStart(backend)`.** | Completes D-5.2 without exposing `mayColdStart` or settled events on public snapshots (`ReadinessSnapshot`, `OperationSnapshot`, `WakeIt`). Controllers degrade gracefully when missing or mismatched. |
+| D-7.2 | **Default presentation is a non-blocking floating `"card"` (`role="status"`, `aria-live="polite"`); `"overlay"` is opt-in.** | Avoids forcing full-screen overlays or unnecessary focus traps (Phase 7 §3.G); focus management and Escape-key dismissal activate only for `"overlay"`. |
+| D-7.3 | **Inline rendering without `createPortal`, keeping `react-dom` out of `peerDependencies`.** | Resolves P4-2 cleanly: scoped `<style>` injection runs only in `useEffect` when visible, keeping SSR pure and runtime peers limited to `react`. |
+| D-7.4 | **Both `experience` replacement (`false \| ComponentType<ExperienceProps>`) and optional `slot` inside the built-in UI, protected by `ExperienceErrorBoundary`.** | Enables optional custom widgets or mini-games while keeping accessibility, threshold logic, and cancellation controls intact and bundling zero game engine code. |
+
+## 11. Phase 8 hardening decisions
+
+| ID | Change / Finding | Rationale and evidence |
+|---|---|---|
+| D-8.1 | **`SlotRenderer` child component inside `ExperienceErrorBoundary`** ([default-ui.tsx](../../src/react/default-ui.tsx)). | Evaluating `slot(experienceProps)` directly inside `DefaultWaitingExperience` bypassed the boundary when a render-prop slot threw; delegating to `<SlotRenderer />` ensures boundary containment, and omitting `resetKey` prevents re-throw loops on inline functions. |
+| D-8.2 | **`targetBackend` checks `failureNotice.backend` whenever `visible.length === 0`** ([reducer.ts](../../src/experience/reducer.ts)). | Prevents stale `lastBackend` from hiding recovery of a previously failed backend when another backend's operation opens and closes in between. |
+| D-8.3 | **Skip `live.set` / `store.commit` / timer registration when `isDisposed()` in `executor.ts`** ([executor.ts](../../src/execution/executor.ts)). | Prevents post-disposal pass-through `execute(fn)` calls with never-settling `fn`s from retaining entries in the executor's `live` map. |
+| D-8.4 | **Reject CR/LF/NUL characters in `backend.health.headers` values** ([config.ts](../../src/core/config.ts)). | Guards against header-injection/malformed-header errors at config creation without echoing secret header values in `WakeItConfigError`. |
+| D-8.5 | **Re-append scoped `<style>` if detached and guard missing `document.head`** ([styles.ts](../../src/react/styles.ts)). | Ensures `useWakeItStyles` recovers if `document.head` was cleared externally and never mutates `activeUsers` when `document.head` is unavailable. |

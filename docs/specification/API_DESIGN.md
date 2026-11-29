@@ -44,9 +44,10 @@ interface ExecuteOptions {
 ```tsx
 // react
 <WakeItProvider client experience? theme? messages? actions? />
-useWakeIt()               // { execute, ensureReady } bound to the client
+useWakeIt()               // WakeIt client from context (bound methods)
 useReadiness(backend?)    // ReadinessSnapshot, reactive
-useWakeItOperations()     // reactive list of tracked operations (for custom UI)
+useOperations()           // reactive list of tracked operations
+useOperation(id)          // reactive single OperationSnapshot | undefined
 ```
 
 **API review notes (what changed from the first draft):**

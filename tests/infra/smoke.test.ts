@@ -16,7 +16,13 @@ describe("package foundation (source entries)", () => {
   });
 
   it("imports the react and axios entries", async () => {
-    expect(Object.keys(await import("../../src/react/index"))).toEqual([]);
+    expect(Object.keys(await import("../../src/react/index")).sort()).toEqual([
+      "WakeItProvider",
+      "useOperation",
+      "useOperations",
+      "useReadiness",
+      "useWakeIt",
+    ]);
     expect(Object.keys(await import("../../src/axios/index"))).toEqual([]);
   });
 });

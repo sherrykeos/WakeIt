@@ -284,16 +284,16 @@ export function createExecutor(deps: ExecutorDeps): Executor {
       };
 
       // Register: visible in the store from here until it settles.
-      store.commit((state) => withOperations(state, [...state.operations, snapshot]));
-      live.set(id, {
-        cancellable,
-        request: () => request(),
-        stopTimer: () => {
-          stopTimer?.();
-          stopTimer = undefined;
-        },
-      });
       if (!isDisposed()) {
+        store.commit((state) => withOperations(state, [...state.operations, snapshot]));
+        live.set(id, {
+          cancellable,
+          request: () => request(),
+          stopTimer: () => {
+            stopTimer?.();
+            stopTimer = undefined;
+          },
+        });
         const threshold =
           parsed.thresholdMs ?? config.groups[group]?.thresholdMs ?? config.thresholdMs;
         stopTimer = startTimer(

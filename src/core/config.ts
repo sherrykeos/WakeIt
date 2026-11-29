@@ -132,6 +132,9 @@ function normalizeHeaders(value: unknown, path: string): Readonly<Record<string,
     if (typeof headerValue !== "string") {
       fail(join(path, name), "must be a string", headerValue);
     }
+    if (/[\r\n\0]/.test(headerValue)) {
+      fail(join(path, name), "must not contain CR, LF or NUL characters");
+    }
     out[name] = headerValue;
   }
   return Object.freeze(out);

@@ -1,3 +1,9 @@
+import {
+  INTERNAL_CHANNEL_SYMBOL,
+  INTERNAL_CHANNEL_VERSION,
+  type InternalChannel,
+  type OperationSettledPayload,
+} from "../shared/channel";
 import { createEngine, type Engine } from "./engine";
 import { WakeItConfigError } from "./errors";
 import type {
@@ -44,6 +50,19 @@ export function assembleClient(engine: Engine): WakeIt {
       engine.dispose();
     },
   };
+  const channel: InternalChannel = Object.freeze({
+    version: INTERNAL_CHANNEL_VERSION,
+    onSettled(listener: (event: OperationSettledPayload) => void) {
+      if (typeof listener !== "function") return () => undefined;
+      return engine.store.observe(listener);
+    },
+    mayColdStart(backend: string) {
+      return engine.config.backends[backend]?.mayColdStart === true;
+    },
+  });
+  Object.defineProperty(client, INTERNAL_CHANNEL_SYMBOL, {
+    value: channel,
+  });
   return Object.freeze(client);
 }
 

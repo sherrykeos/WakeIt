@@ -23,6 +23,6 @@ describe("package foundation (source entries)", () => {
       "useReadiness",
       "useWakeIt",
     ]);
-    expect(Object.keys(await import("../../src/axios/index"))).toEqual([]);
+    expect(Object.keys(await import("../../src/axios/index"))).toEqual(["attachWakeIt"]);
   });
 });

@@ -4,9 +4,9 @@
 > Implemented so far: the framework-free core (`createWakeIt`, readiness probing via
 > `ensureReady`/`getReadiness`, operation execution via `execute`/`getOperations`/`cancel`), the
 > experience engine (threshold visibility, anti-flicker, evidence-based copy, dismissal, error
-> isolation), and the React integration (`WakeItProvider`, hooks, and customizable default waiting
-> UI). `wakeit/axios` and `wrapFetch` are not implemented yet. The `wakeit` name is provisional and
-> not reserved on npm.
+> isolation), the React integration (`WakeItProvider`, hooks, and customizable default waiting UI),
+> and the optional Axios adapter (`wakeit/axios`). `wrapFetch` is not implemented yet. The
+> `wakeit` name is provisional and not reserved on npm.
 
 WakeIt is a backend-agnostic SDK for React apps that detects when a backend is ready (via
 configurable HTTP health probes), monitors slow application operations, and renders a customizable,
@@ -18,7 +18,7 @@ accessible waiting experience when operations take longer than expected.
 | -------------- | ------------------------------------------------------------ | ----------- |
 | `wakeit`       | Framework-free core (`createWakeIt`, errors, types)          | Implemented |
 | `wakeit/react` | `WakeItProvider`, hooks, default & custom waiting experience | Implemented |
-| `wakeit/axios` | Optional Axios adapter                                       | Empty stub  |
+| `wakeit/axios` | Optional Axios adapter (`attachWakeIt`)                      | Implemented |
 
 ## Installation & Peer Dependencies
 
@@ -27,6 +27,7 @@ accessible waiting experience when operations take longer than expected.
 - Core (`wakeit`): requires `fetch` and `AbortController` at call time when probing or executing.
 - React (`wakeit/react`): requires `react` `^18.0.0 || ^19.0.0` as a peer dependency (`react-dom` is
   not required).
+- Axios (`wakeit/axios`): requires `axios` `^1.0.0` as an optional peer dependency.
 
 ```bash
 pnpm add wakeit react
@@ -265,11 +266,41 @@ experience host.
 | `minVisibleMs` timer & channel observer                           | Experience controller          | Released on timer fire, dismiss, or last unsubscribe                                     |
 | Scoped `<style>` tag                                              | Default UI (`useWakeItStyles`) | Reference-counted; removed from `document.head` on last unmount                          |
 
+## Axios Integration (`wakeit/axios`)
+
+Attach WakeIt to an `AxiosInstance` via `attachWakeIt`:
+
+```ts
+import axios from "axios";
+import { createWakeIt } from "wakeit";
+import { attachWakeIt } from "wakeit/axios";
+
+const wakeit = createWakeIt({
+  backend: { health: "https://api.example.com/health", mayColdStart: true },
+});
+
+const api = axios.create({ baseURL: "https://api.example.com" });
+
+const detach = attachWakeIt(api, wakeit, {
+  group: "api",
+  readiness: true,
+  filter: (config) => config.url !== "/health",
+});
+
+// Later, to remove interceptors and release tracking bridges:
+detach();
+```
+
+`attachWakeIt` is observation-only: it never alters headers, bodies, responses, or Axios errors,
+never retries requests, and sets `cancellable: false` (pass Axios's own `signal` per request if you
+need request abortion). Note that response interceptors registered earlier that strip `response.config`
+(e.g. `res => res.data`) prevent bridge settlement from matching `response.config`.
+
 ## Compatibility & Known Limitations
 
-- **Verified locally:** Node.js `v24`, `react@18.3.1` / `react-dom@18.3.1` (jsdom + Node SSR),
-  ESM/CJS dual exports (`publint`, `attw --profile node16`), and real loopback `node:http` server
-  probes.
+- **Verified locally:** Node.js `v25.2.1` (`.nvmrc` targets `24`), `react@18.3.1` / `react-dom@18.3.1`
+  (jsdom + Node SSR), `axios@1.21.1`, ESM/CJS dual exports (`publint`, `attw --profile node16`), and
+  real loopback `node:http` server probes.
 - **Not verified locally in this workspace:** React 19 runtime execution, real browser engines
   (Chromium/Firefox/Safari via Playwright), and full Next.js/Vite app builds.
 - **Environment requirements:** `fetch` is required at call time for readiness probes, and
@@ -277,7 +308,7 @@ experience host.
   is absent (Node/SSR), WakeIt assumes online and registers no listeners.
 - **Known limitations:** Standalone `ensureReady()` calls are not tracked in `getOperations()`;
   `OperationInfo.elapsedMs` updates on state transitions rather than a 1-second UI tick; hanging
-  `fn`s remain tracked until they settle; `wakeit/axios` and `wrapFetch` are not implemented yet.
+  `fn`s remain tracked until they settle; `wrapFetch` is not implemented yet.
 
 ## Development
 

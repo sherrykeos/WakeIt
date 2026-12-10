@@ -291,3 +291,10 @@ No new classes (AD-8, O-9). Before `fn` starts, `execute` can reject only with `
 | D-8.3 | **Skip `live.set` / `store.commit` / timer registration when `isDisposed()` in `executor.ts`** ([executor.ts](../../src/execution/executor.ts)). | Prevents post-disposal pass-through `execute(fn)` calls with never-settling `fn`s from retaining entries in the executor's `live` map. |
 | D-8.4 | **Reject CR/LF/NUL characters in `backend.health.headers` values** ([config.ts](../../src/core/config.ts)). | Guards against header-injection/malformed-header errors at config creation without echoing secret header values in `WakeItConfigError`. |
 | D-8.5 | **Re-append scoped `<style>` if detached and guard missing `document.head`** ([styles.ts](../../src/react/styles.ts)). | Ensures `useWakeItStyles` recovers if `document.head` was cleared externally and never mutates `activeUsers` when `document.head` is unavailable. |
+
+## 12. Axios adapter decisions
+
+| ID | Decision | Rationale and evidence |
+|---|---|---|
+| D-9.1 | **Settlement bridge keyed by an internal `Symbol` on `config` plus `pendingBridges` cleanup on `detach()`.** ([attach.ts](../../src/axios/attach.ts)). | `axios@1.21.1` `dispatchRequest` flattens `_config` via `toSafeFlatObject`, which creates a new object reference while copying own symbols. Keying by `Symbol` survives flattening without polluting `Object.keys(config)` or headers, and settling `pendingBridges` on `detach()` prevents stuck operations if detached mid-flight. |
+| D-9.2 | **`validateArgs` accepts `typeof axiosInstance === "function" \| "object"`.** | `axios.create()` returns a callable function with `.interceptors`, not a plain object. |
